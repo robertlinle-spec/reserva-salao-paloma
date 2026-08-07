@@ -1,0 +1,390 @@
+﻿ReservaSalao
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reserva Salão de Festas - Condomínio Edifício Paloma</title>
+
+    <!-- CONFIGURAÇÕES PARA FICAR IGUAL APLICATIVO -->
+    <link rel="icon" type="image/png" href="icone.png">
+    <link rel="apple-touch-icon" href="icone.png">
+    <meta name="theme-color" content="#27ae60">
+    <meta name="description" content="Sistema de Reserva - Salão de Festas Edifício Paloma">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <!-- BIBLIOTECA DO BANCO DE DADOS ONLINE -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <style>
+        * { font-family: Arial, sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f0f4f8; padding: 20px; max-width: 700px; margin: 0 auto; }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 15px; font-size: 22px; }
+        h4 { margin: 15px 0 8px; color: #2c3e50; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .card-admin { border-left: 5px solid #27ae60; background: #f8fff8; }
+        .aviso-novo { background: #fff3cd; border: 2px solid #ffc107; padding: 15px; border-radius: 8px; margin-bottom: 15px; text-align: center; font-weight: bold; color: #856404; animation: piscar 1s infinite; }
+        @keyframes piscar { 50% { opacity: 0.7; } }
+        .termo { max-height: 320px; overflow-y: auto; border: 1px solid #ddd; padding: 18px; margin: 15px 0; background: #f9f9f9; font-size: 14px; line-height: 1.8; text-align: justify; border-radius: 8px; }
+        label { display: block; margin: 12px 0 5px; font-weight: bold; color: #34495e; }
+        .check-termos { display: flex; align-items: center; gap: 8px; font-weight: bold; margin: 18px 0; font-size: 15px; color: #c0392b; }
+        .check-termos input { width: auto; transform: scale(1.2); }
+        input, button { width: 100%; padding: 12px; border: 1px solid #bdc3c7; border-radius: 8px; font-size: 16px; margin-bottom: 10px; }
+        input.invalido { border-color: #e74c3c; background: #fff5f5; }
+        button { background: #27ae60; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #219653; }
+        .btn-vermelho { background: #e74c3c; }
+        .btn-vermelho:hover { background: #c0392b; }
+        .btn-azul { background: #2980b9; }
+        .btn-azul:hover { background: #1f618d; }
+        .btn-pequeno { width: auto; padding: 6px 12px; font-size: 14px; margin: 5px 0; }
+        .info { margin-top: 15px; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; }
+        .sucesso { background: #d4edda; color: #155724; }
+        .erro { background: #f8d7da; color: #721c24; }
+        .aviso { background: #fff3cd; color: #856404; }
+        .pix { background: #e8f4fd; padding: 15px; border-radius: 8px; margin: 10px 0; text-align: center; }
+        .carregando { background: #e3f2fd; color: #0d47a1; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 15px; }
+        ul { margin-top: 15px; list-style: none; }
+        li { padding: 12px; border-bottom: 1px solid #eee; margin-bottom: 8px; border-radius: 6px; }
+        .status { font-size: 14px; font-weight: bold; margin-top: 5px; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+        .pendente { background: #fff9c4; color: #f57f17; border-left: 4px solid #fbc02d; }
+        .confirmado { background: #dcedc8; color: #33691e; border-left: 4px solid #8bc34a; }
+        .rejeitado { background: #ffebee; color: #b71c1c; border-left: 4px solid #ef5350; }
+        .historico { background: #f5f5f5; border-left: 4px solid #90a4ae; }
+        .oculto { display: none !important; }
+        .botoes-acao { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .botoes-acao button { flex: 1; margin: 0; font-size: 14px; padding: 8px; min-width: 120px; }
+        .dica { font-size: 13px; color: #666; margin-top: -8px; margin-bottom: 10px; }
+        .recibo { font-size: 13px; margin-top: 8px; padding: 8px; background: #e8f5e9; border-radius: 4px; border: 1px solid #c8e6c9; }
+        .separador { border-bottom: 1px dashed #ccc; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<h1>🏡 Reserva - Salão de Festas<br>Condomínio Edifício Paloma</h1>
+
+<div id="avisoCarregando" class="carregando">🔄 Conectando ao sistema online...</div>
+<div id="alertaNovoPedido" class="aviso-novo oculto">🔔 NOVO PEDIDO DE RESERVA ACABOU DE CHEGAR!</div>
+
+<div class="card">
+    <h3>Taxa de confirmação: R$ <span id="valorTaxa">200,00</span></h3>
+    <div class="pix">
+        <p>Chave PIX para pagamento:</p>
+        <p><strong id="chavePix">53.215.315/0001-12</strong></p>
+        <button class="btn-azul btn-pequeno" onclick="copiarPix()">Copiar Chave</button>
+    </div>
+    <p class="info aviso">Após efetuar o pagamento, envie o comprovativo para a administração e aguarde confirmação.</p>
+    <p class="info aviso">Limite: 1 reserva por mês por apartamento.</p>
+
+    <div class="termo">
+        <h3 style="text-align:center; margin-bottom:15px;">TERMO DE RESPONSABILIDADE</h3>
+        <p>Me responsabilizo pela integridade das instalações, móveis, portas, vidros, objetos de decoração, eletrônicos, eletrodomésticos, louças, talheres e demais utensílios que guarnecem o salão de festas, me comprometendo a entregar o salão com todos os itens recebidos em perfeito estado, conforme relação anexa.</p>
+        <br>
+        <p>Em caso de extravio ou dano de algum dos itens constantes da relação anexa, me comprometo a custear seu conserto ou substituição.</p>
+        <br>
+        <p>Me responsabilizo a manter o número de usuários compatível com a capacidade do salão de festas, que é de 50 pessoas.</p>
+        <br>
+        <p>Me comprometo entregá-lo limpo e devidamente fechado. As chaves do salão de festas serão entregues ao porteiro (ou zelador) até às 08h00 da manhã seguinte à reserva. Firmo, assim, o presente.</p>
+        <br>
+        <p>São José do Rio Preto - SP.</p>
+    </div>
+
+    <label class="check-termos">
+        <input type="checkbox" id="aceiteTermos">
+        ⚠️ LI E ACEITO OS TERMOS ACIMA * (OBRIGATÓRIO)
+    </label>
+
+    <label>Data desejada *</label>
+    <input type="date" id="dataReserva">
+
+    <label>Nome completo e Apartamento *</label>
+    <input type="text" id="nome" placeholder="Ex: Maria da Silva - AP 41">
+    <p class="dica">Informe seu nome completo e o número do apartamento</p>
+
+    <label>WhatsApp com DDD *</label>
+    <input type="tel" id="contato" maxlength="15" placeholder="(17) 9XXXX-XXXX" oninput="mascaraWhats(this)">
+    <p class="dica">Digite apenas os números, no formato (DD) 9XXXX-XXXX — 11 dígitos exatos</p>
+
+    <button onclick="enviarPedido()">Enviar Pedido de Reserva</button>
+    <div id="mensagem"></div>
+</div>
+
+<div class="card">
+    <h3>📋 Pedidos Aguardando Confirmação</h3>
+    <p class="dica">Atualizado em tempo real para todos os usuários.</p>
+    <ul id="listaReservas"></ul>
+</div>
+
+<div class="card card-admin">
+    <h3>🔐 Área do Administrador</h3>
+    <input type="password" id="senhaAdmin" placeholder="Digite a senha para acessar">
+    <button class="btn-azul" onclick="acessarAdmin()">Entrar</button>
+
+    <div id="painelAdmin" class="oculto">
+        <hr style="margin:15px 0;">
+        <h4>Configurações Gerais</h4>
+        <label>Valor da taxa de reserva (R$):</label>
+        <input type="number" id="novaTaxa" min="0" step="0.01" value="200">
+        <button class="btn-azul" onclick="alterarTaxa()">Salvar Valor</button>
+
+        <label>Alterar Chave PIX:</label>
+        <input type="text" id="novaPix" value="53.215.315/0001-12">
+        <button class="btn-azul" onclick="alterarPix()">Salvar PIX</button>
+
+        <div class="separador"></div>
+
+        <h4>📋 Controle de Pedidos</h4>
+        <ul id="listaTodosPedidos"></ul>
+
+        <div class="separador"></div>
+
+        <h4>📂 Banco de Dados - Histórico Completo</h4>
+        <p class="dica">Todos os registros ficam salvos na nuvem e acessíveis de qualquer lugar.</p>
+        <ul id="listaHistorico"></ul>
+
+        <button class="btn-vermelho" onclick="sairAdmin()" style="margin-top:15px;">Sair da Área Admin</button>
+    </div>
+</div>
+
+<script>
+// ======================
+// COLOQUE SEU ENDEREÇO DO BANCO AQUI ABAIXO
+// ======================
+const ENDERECO_BANCO = "https://SEU-ENDERECO-AQUI.firebaseio.com/";
+
+// INICIALIZA O BANCO ONLINE
+const firebaseConfig = { databaseURL: ENDERECO_BANCO };
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const refDados = db.ref('sistemaReservas');
+
+let dadosSistema = {
+    configuracoes: {
+        taxaPadrao: 200,
+        chavePix: "53.215.315/0001-12",
+        senhaAdmin: "admin123",
+        proximoRecibo: 1,
+        ultimoIdVerificado: 0
+    },
+    pedidos: [],
+    historico: []
+};
+
+// SALVA DADOS NA NUVEM
+async function salvarBancoDados() {
+    await refDados.set(dadosSistema);
+}
+
+// CARREGA DADOS DA NUVEM E ATUALIZA SEMPRE QUE MUDAR
+refDados.on('value', (snapshot) => {
+    const dados = snapshot.val();
+    if (dados) {
+        dadosSistema = dados;
+        document.getElementById('avisoCarregando').classList.add('oculto');
+        atualizarTodasListas();
+        
+        // VERIFICA NOVO PEDIDO
+        const ultimo = dadosSistema.configuracoes.ultimoIdVerificado;
+        const novo = dadosSistema.pedidos.find(p => p.id > ultimo);
+        if (novo) { 
+            dadosSistema.configuracoes.ultimoIdVerificado = novo.id; 
+            tocarAlerta(); 
+            salvarBancoDados(); 
+        }
+    } else {
+        salvarBancoDados(); // CRIA ESTRUTURA INICIAL SE NÃO EXISTIR
+    }
+});
+
+function tocarAlerta() {
+    if ('AudioContext' in window || 'webkitAudioContext' in window) {
+        const som = new (window.AudioContext || window.webkitAudioContext)();
+        const nota = som.createOscillator();
+        const volume = som.createGain();
+        nota.connect(volume);
+        volume.connect(som.destination);
+        nota.frequency.value = 880;
+        volume.gain.value = 0.5;
+        nota.start();
+        setTimeout(() => nota.stop(), 300);
+    }
+
+    const aviso = document.getElementById('alertaNovoPedido');
+    aviso.classList.remove('oculto');
+    setTimeout(() => aviso.classList.add('oculto'), 8000);
+
+    if (Notification.permission === "granted") {
+        new Notification("NOVO PEDIDO DE RESERVA!", { body: "Um morador acabou de solicitar reserva.", icon: "🏡" });
+    } else if (Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+}
+
+function atualizarValores() {
+    document.getElementById('valorTaxa').textContent = dadosSistema.configuracoes.taxaPadrao.toFixed(2).replace('.', ',');
+    document.getElementById('chavePix').textContent = dadosSistema.configuracoes.chavePix;
+    document.getElementById('novaTaxa').value = dadosSistema.configuracoes.taxaPadrao;
+    document.getElementById('novaPix').value = dadosSistema.configuracoes.chavePix;
+}
+
+function formatarData(data) {
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano}`;
+}
+
+function formatarDataHora(data) {
+    const dt = new Date(data);
+    return `${dt.toLocaleDateString('pt-BR')} às ${dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`;
+}
+
+function mascaraWhats(campo) {
+    let valor = campo.value.replace(/\D/g, '');
+    if (valor.length > 11) valor = valor.substring(0,11);
+    if (valor.length > 6) { campo.value = `(${valor.substring(0,2)}) ${valor.substring(2,7)}-${valor.substring(7)}`; }
+    else if (valor.length > 2) { campo.value = `(${valor.substring(0,2)}) ${valor.substring(2)}`; }
+    else if (valor.length > 0) { campo.value = `(${valor}`; }
+    campo.classList.remove('invalido');
+}
+
+function validarWhatsApp(numero) {
+    const apenasNumeros = numero.replace(/\D/g, '');
+    return apenasNumeros.length === 11 && apenasNumeros[2] === '9';
+}
+
+function carregarListaPublica() {
+    const lista = document.getElementById('listaReservas');
+    lista.innerHTML = '';
+    const pendentes = dadosSistema.pedidos.filter(r => r.status === 'pendente');
+    if (pendentes.length === 0) { lista.innerHTML = '<li>Nenhum pedido aguardando confirmação.</li>'; return; }
+    pendentes.forEach(res => {
+        const li = document.createElement('li');
+        li.className = 'pendente';
+        li.innerHTML = `<strong>Data:</strong> ${formatarData(res.data)}<br><strong>Solicitante:</strong> ${res.nome}<br><strong>Contato:</strong> ${res.contato}<br><div class="status">⏳ AGUARDANDO CONFIRMAÇÃO</div>`;
+        lista.appendChild(li);
+    });
+}
+
+function carregarListaAdmin() {
+    const lista = document.getElementById('listaTodosPedidos');
+    lista.innerHTML = '';
+    if (dadosSistema.pedidos.length === 0) { lista.innerHTML = '<li>Nenhum pedido registrado.</li>'; return; }
+    dadosSistema.pedidos.forEach((res, indice) => {
+        const li = document.createElement('li');
+        let classeLi, textoStatus;
+        if (res.status === 'confirmado') { classeLi = 'confirmado'; textoStatus = '✅ CONFIRMADO'; }
+        else if (res.status === 'rejeitado') { classeLi = 'rejeitado'; textoStatus = '❌ REJEITADO'; }
+        else { classeLi = 'pendente'; textoStatus = '⏳ AGUARDANDO ANÁLISE'; }
+        li.className = classeLi;
+        li.innerHTML = `<strong>Data:</strong> ${formatarData(res.data)}<br><strong>Solicitante:</strong> ${res.nome}<br><strong>Contato:</strong> ${res.contato}<br><strong>Data do Pedido:</strong> ${formatarDataHora(res.dataCadastro)}<br><div class="status">${textoStatus}</div>${res.recibo ? `<div class="recibo">🧾 Recibo Nº ${res.recibo.numero} - R$ ${res.recibo.valor.toFixed(2).replace('.', ',')}</div>` : ''}<div class="botoes-acao">${res.status === 'pendente' ? `<button onclick="confirmarPagamento(${indice})">Confirmar</button>` : ''}<button class="btn-vermelho" onclick="rejeitarPedido(${indice})">Rejeitar</button><button class="btn-vermelho" onclick="excluirPedido(${indice})">Excluir</button></div>`;
+        lista.appendChild(li);
+    });
+}
+
+function carregarHistorico() {
+    const lista = document.getElementById('listaHistorico');
+    lista.innerHTML = '';
+    const todos = [...dadosSistema.pedidos, ...dadosSistema.historico];
+    todos.sort((a,b) => new Date(b.dataCadastro) - new Date(a.dataCadastro));
+    if (todos.length === 0) { lista.innerHTML = '<li>Nenhum registro.</li>'; return; }
+    todos.forEach(res => {
+        let texto = res.status === 'confirmado' ? '✅ CONFIRMADO' : res.status === 'rejeitado' ? '❌ REJEITADO' : res.status === 'excluido' ? '🗑️ EXCLUÍDO' : '⏳ PENDENTE';
+        const li = document.createElement('li');
+        li.className = 'historico';
+        li.innerHTML = `<strong>Data Reserva:</strong> ${formatarData(res.data)} | <strong>Status:</strong> ${texto}<br><strong>Solicitante:</strong> ${res.nome}<br><strong>Data Registro:</strong> ${formatarDataHora(res.dataCadastro)}`;
+        lista.appendChild(li);
+    });
+}
+
+function atualizarTodasListas() {
+    atualizarValores();
+    carregarListaPublica();
+    if (!document.getElementById('painelAdmin').classList.contains('oculto')) { carregarListaAdmin(); carregarHistorico(); }
+}
+
+async function enviarPedido() {
+    const aceitou = document.getElementById('aceiteTermos').checked;
+    const data = document.getElementById('dataReserva').value;
+    const nome = document.getElementById('nome').value.trim();
+    const contato = document.getElementById('contato').value.trim();
+    const msg = document.getElementById('mensagem');
+    let erro = false;
+    document.querySelectorAll('input').forEach(el => el.classList.remove('invalido'));
+    if (!aceitou) { msg.innerHTML = `<div class="info erro">⚠️ VOCÊ PRECISA ACEITAR OS TERMOS PARA CONTINUAR!</div>`; return; }
+    if (!data) { msg.innerHTML = `<div class="info erro">⚠️ Escolha a data!</div>`; return; }
+    if (!nome || nome.length < 5) { msg.innerHTML = `<div class="info erro">⚠️ Preencha nome e apartamento!</div>`; document.getElementById('nome').classList.add('invalido'); erro = true; }
+    if (!validarWhatsApp(contato)) { msg.innerHTML = `<div class="info erro">⚠️ WhatsApp inválido!</div>`; document.getElementById('contato').classList.add('invalido'); erro = true; }
+    if (erro) return;
+    const hoje = new Date().toISOString().split('T')[0];
+    if (data < hoje) { msg.innerHTML = `<div class="info erro">❌ Data inválida!</div>`; return; }
+    const existe = dadosSistema.pedidos.some(r => r.data === data && r.status === 'confirmado');
+    if (existe) { msg.innerHTML = `<div class="info erro">❌ Essa data já está reservada!</div>`; return; }
+    const novo = { id: Date.now(), dataCadastro: new Date().toISOString(), data: data, nome: nome, contato: contato, status: 'pendente', recibo: null };
+    dadosSistema.pedidos.push(novo);
+    await salvarBancoDados();
+    msg.innerHTML = `<div class="info aviso">✅ Pedido enviado! Todos verão a atualização em instantes.</div>`;
+    document.getElementById('dataReserva').value = '';
+    document.getElementById('nome').value = '';
+    document.getElementById('contato').value = '';
+    document.getElementById('aceiteTermos').checked = false;
+}
+
+function acessarAdmin() {
+    if (document.getElementById('senhaAdmin').value === dadosSistema.configuracoes.senhaAdmin) {
+        document.getElementById('painelAdmin').classList.remove('oculto');
+        carregarListaAdmin(); carregarHistorico();
+    } else { alert('❌ Senha incorreta!'); }
+}
+
+async function confirmarPagamento(indice) {
+    if(confirm('Confirmar reserva?')) {
+        const recibo = { numero: dadosSistema.configuracoes.proximoRecibo, valor: dadosSistema.configuracoes.taxaPadrao, dataPagamento: new Date().toISOString(), emitidoPor: 'Administração' };
+        dadosSistema.pedidos[indice].status = 'confirmado';
+        dadosSistema.pedidos[indice].recibo = recibo;
+        dadosSistema.configuracoes.proximoRecibo++;
+        await salvarBancoDados();
+        alert(`✅ Reserva confirmada! Recibo Nº ${recibo.numero} — todos os celulares já foram atualizados.`);
+    }
+}
+
+async function rejeitarPedido(indice) {
+    if(confirm('Rejeitar este pedido?')) { dadosSistema.pedidos[indice].status = 'rejeitado'; await salvarBancoDados(); alert('❌ Pedido rejeitado — atualizado para todos.'); }
+}
+
+async function excluirPedido(indice) {
+    if(confirm('Excluir? Será movido para o histórico.')) {
+        const exc = dadosSistema.pedidos.splice(indice, 1)[0];
+        exc.status = 'excluido'; dadosSistema.historico.push(exc);
+        await salvarBancoDados(); alert('🗑️ Movido para histórico — atualizado para todos.');
+    }
+}
+
+async function alterarTaxa() {
+    const v = parseFloat(document.getElementById('novaTaxa').value);
+    if (v > 0) { dadosSistema.configuracoes.taxaPadrao = v; await salvarBancoDados(); alert('✅ Valor atualizado para todos os usuários!'); }
+}
+
+async function alterarPix() {
+    const c = document.getElementById('novaPix').value.trim();
+    if (c) { dadosSistema.configuracoes.chavePix = c; await salvarBancoDados(); alert('✅ PIX atualizado para todos!'); }
+}
+
+function copiarPix() { 
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(dadosSistema.configuracoes.chavePix).then(() => {
+            alert('✅ Chave copiada!');
+        }).catch(() => {
+            alert('Copie manualmente: ' + dadosSistema.configuracoes.chavePix);
+        });
+    } else {
+        alert('Copie manualmente: ' + dadosSistema.configuracoes.chavePix);
+    }
+}
+
+function sairAdmin() { document.getElementById('painelAdmin').classList.add('oculto'); document.getElementById('senhaAdmin').value = ''; }
+</script>
+
+</body>
+</html>
