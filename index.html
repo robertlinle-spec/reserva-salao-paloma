@@ -1,16 +1,292 @@
-{
-  "name": "Reserva Salão - Edifício Paloma",
-  "short_name": "Reserva Salão",
-  "description": "Sistema de reserva do salão de festas do Edifício Paloma",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#f0f4f8",
-  "theme_color": "#2c6e49",
-  "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/1051/1051277.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
-}
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2c6e49">
+    <title>Reserva do Salão de Festas - Edifício Paloma</title>
+
+    <link rel="manifest" href="./manifest.webmanifest">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background-color: #f0f4f8;
+            padding: 15px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c6e49;
+            font-size: 28px;
+        }
+        h2 {
+            text-align: center;
+            color: #40916c;
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+        .info-hoje {
+            background: #e8f4fc;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .aviso {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .formulario {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 2px 8px #00000020;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin: 15px 0 5px;
+            font-size: 18px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        input[type="checkbox"] {
+            width: auto;
+            margin-top: 15px;
+        }
+        button {
+            width: 100%;
+            background-color: #2c6e49;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+        .admin-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .admin-link a {
+            color: #2c6e49;
+        }
+        .area-admin {
+            display: none;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🏠 Reserva do Salão de Festas</h1>
+    <h2>Edifício Paloma</h2>
+
+    <div class="info-hoje">
+        <span id="dataHoje"></span>
+    </div>
+
+    <div class="aviso">
+        <h3>📅 Uma reserva por dia.</h3>
+        <p>Pedidos pendentes e reservas confirmadas bloqueiam a data até que a administração aprove ou rejeite o pedido.</p>
+    </div>
+
+    <div class="formulario">
+        <h2>Solicitar reserva</h2>
+
+        <label>TERMO DE RESPONSABILIDADE</label>
+        <textarea readonly rows="6">Declaro que sou responsável pela utilização do Salão de Festas do Edifício Paloma e comprometo-me a conservar as instalações, móveis e utensílios, devolvendo o espaço em boas condições.
+
+Em caso de dano ou perda, comunicarei o ocorrido à administração do condomínio.</textarea>
+
+        <input type="checkbox" id="termo">
+        <label for="termo">Li e aceito o termo de responsabilidade.</label>
+
+        <label>Nome completo *</label>
+        <input type="text" id="nome" placeholder="Digite seu nome completo">
+
+        <label>Apartamento *</label>
+        <select id="apartamento">
+            <option value="">Selecione seu apartamento</option>
+            <option>11</option><option>12</option>
+            <option>21</option><option>22</option>
+            <option>31</option><option>32</option>
+            <option>41</option><option>42</option>
+            <option>51</option><option>52</option>
+            <option>61</option><option>62</option>
+            <option>71</option><option>72</option>
+            <option>81</option><option>82</option>
+            <option>91</option><option>92</option>
+            <option>101</option><option>102</option>
+            <option>111</option><option>112</option>
+            <option>121</option><option>122</option>
+            <option>131</option><option>132</option>
+        </select>
+
+        <label>WhatsApp com DDD *</label>
+        <input type="tel" id="whatsapp" placeholder="(17) 9XXXX-XXXX">
+
+        <label>Data da reserva *</label>
+        <input type="date" id="dataReserva">
+
+        <button onclick="enviarReserva()">Enviar solicitação de reserva</button>
+    </div>
+
+    <div class="admin-link">
+        <a href="#" onclick="mostrarLoginAdmin()">🔐 Área do Administrador</a>
+    </div>
+
+    <div class="area-admin" id="areaAdmin">
+        <h2>🔐 Área do Administrador</h2>
+
+        <label>Senha de Administrador</label>
+        <input type="password" id="senhaAdminLogin">
+        <button onclick="entrarAdmin()">Entrar</button>
+
+        <div id="painelAdmin" style="display:none;">
+            <h3>⚙️ Configurações</h3>
+
+            <label>Alterar senha de administrador</label>
+            <input type="password" id="novaSenhaAdmin" placeholder="Digite a nova senha">
+            <button onclick="alterarSenha()">Salvar nova senha</button>
+
+            <h3 style="margin-top:25px;">📋 Gerenciar Reservas</h3>
+            <div id="listaReservas"></div>
+        </div>
+    </div>
+
+    <script>
+        const LINK_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbymr8z8pgjO59h3a7qK_fgpnPkjZxCP1Q_SKN4bgv8TdNfQlQIHAbcb4JkTbZ2MOhcw/exec";
+
+        function dataBrasilia() {
+            const agora = new Date();
+            const opcoes = {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "America/Sao_Paulo"
+            };
+
+            document.getElementById("dataHoje").innerText =
+                "Hoje: " + agora.toLocaleDateString("pt-BR", opcoes);
+        }
+
+        dataBrasilia();
+
+        async function enviarReserva() {
+            const termo = document.getElementById("termo").checked;
+            const nome = document.getElementById("nome").value.trim();
+            const apartamento = document.getElementById("apartamento").value;
+            const whatsapp = document.getElementById("whatsapp").value.trim();
+            const dataReserva = document.getElementById("dataReserva").value;
+
+            if (!termo) {
+                alert("Você precisa aceitar o termo de responsabilidade!");
+                return;
+            }
+
+            if (!nome || !apartamento || !whatsapp || !dataReserva) {
+                alert("Preencha todos os campos obrigatórios!");
+                return;
+            }
+
+            const hoje = new Intl.DateTimeFormat("en-CA", {
+                timeZone: "America/Sao_Paulo"
+            }).format(new Date());
+
+            if (dataReserva < hoje) {
+                alert("Escolha uma data igual ou posterior a hoje!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("action", "salvar");
+            formData.append("dataReserva", dataReserva);
+            formData.append("nome", nome);
+            formData.append("apartamento", apartamento);
+            formData.append("whatsapp", whatsapp);
+
+            try {
+                const resposta = await fetch(LINK_APPS_SCRIPT, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const resultado = await resposta.json();
+
+                if (resultado.sucesso) {
+                    alert("Sua solicitação foi enviada! Aguarde a aprovação da administração!");
+                    location.reload();
+                } else {
+                    alert("Erro ao enviar a reserva!");
+                }
+            } catch (erro) {
+                alert("Erro de conexão! Verifique o link do Apps Script!");
+            }
+        }
+
+        function mostrarLoginAdmin() {
+            document.getElementById("areaAdmin").style.display = "block";
+        }
+
+        let senhaAtualAdmin = "BHOT79";
+
+        function entrarAdmin() {
+            const senhaDigitada =
+                document.getElementById("senhaAdminLogin").value;
+
+            if (senhaDigitada === senhaAtualAdmin) {
+                document.getElementById("painelAdmin").style.display = "block";
+                alert("Acesso liberado!");
+            } else {
+                alert("Senha incorreta!");
+            }
+        }
+
+        function alterarSenha() {
+            const nova = document.getElementById("novaSenhaAdmin").value;
+
+            if (nova.length < 4) {
+                alert("A senha precisa ter no mínimo 4 caracteres!");
+                return;
+            }
+
+            senhaAtualAdmin = nova;
+            alert("Senha alterada nesta sessão.");
+        }
+    </script>
+
+    <!-- Registro do aplicativo PWA -->
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function() {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then(function() {
+                        console.log("Service Worker registrado com sucesso!");
+                    })
+                    .catch(function(erro) {
+                        console.error("Falha ao registrar Service Worker:", erro);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
