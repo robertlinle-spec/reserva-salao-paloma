@@ -1,0 +1,16 @@
+{
+  "name": "Reserva Salão - Edifício Paloma",
+  "short_name": "Reserva Salão",
+  "description": "Sistema de reserva do salão de festas do Edifício Paloma",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0f4f8",
+  "theme_color": "#2c6e49",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1051/1051277.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
