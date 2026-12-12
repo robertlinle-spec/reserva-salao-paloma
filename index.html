@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#176b45">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Reserva do Salão — Edifício Paloma</title>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -45,23 +46,38 @@ button, .abrir {
 }
 </style>
 </head>
+
 <body>
 <main>
   <h1>Reserva do Salão</h1>
   <h2>Edifício Paloma</h2>
   <p>Instale o aplicativo no seu celular para facilitar o acesso às reservas.</p>
 
-  <button id="instalar">INSTALAR APLICATIVO</button>
+  <button id="instalar" style="display:none">
+    INSTALAR APLICATIVO
+  </button>
 
-  <a class="abrir"
+  <a class="abrir" id="abrir"
      href="https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec">
      ABRIR APLICATIVO
   </a>
 
-  <p id="mensagem">Toque em instalar para adicionar à tela inicial.</p>
+  <p id="mensagem">
+    Use o botão acima para acessar as reservas.
+  </p>
 </main>
 
 <script>
+const APP_URL = "https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec";
+
+const instalado =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if (instalado) {
+  window.location.replace(APP_URL);
+}
+
 let eventoInstalacao;
 
 const botao = document.getElementById("instalar");
@@ -82,9 +98,6 @@ botao.addEventListener("click", async function() {
       ? "Instalação iniciada!"
       : "Instalação não concluída.";
     eventoInstalacao = null;
-  } else {
-    mensagem.textContent =
-      "No Chrome, toque nos três pontinhos e escolha Instalar aplicativo ou Adicionar à tela inicial.";
   }
 });
 
