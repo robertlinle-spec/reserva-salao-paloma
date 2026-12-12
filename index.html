@@ -2,59 +2,95 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#176b45">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <title>Reserva do Salão — Edifício Paloma</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f0f4f8;
-      color: #24352b;
-      text-align: center;
-      padding: 30px 16px;
-    }
-    main {
-      max-width: 420px;
-      margin: 40px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 14px;
-      box-shadow: 0 3px 12px #0002;
-    }
-    h1 { color: #176b45; }
-    a {
-      display: block;
-      background: #176b45;
-      color: white;
-      text-decoration: none;
-      padding: 15px;
-      border-radius: 8px;
-      margin-top: 20px;
-      font-weight: bold;
-    }
-    p { line-height: 1.5; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b45">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Reserva do Salão — Edifício Paloma</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f4f8;
+  text-align: center;
+  padding: 25px 15px;
+}
+main {
+  max-width: 420px;
+  margin: 30px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 3px 12px #0002;
+}
+h1 { color: #176b45; }
+button, .abrir {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #176b45;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+#mensagem {
+  margin-top: 15px;
+  color: #176b45;
+  line-height: 1.5;
+}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Reserva do Salão</h1>
-    <h2>Edifício Paloma</h2>
-    <p>Bem-vindo ao sistema de reservas do salão de festas.</p>
-    <p>Toque no botão abaixo para acessar o aplicativo.</p>
-    <a href="https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec">
-      ABRIR APLICATIVO
-    </a>
-  </main>
+<main>
+  <h1>Reserva do Salão</h1>
+  <h2>Edifício Paloma</h2>
+  <p>Instale o aplicativo no seu celular para facilitar o acesso às reservas.</p>
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./service-worker.js")
-        .catch(function(erro) {
-          console.log("Service Worker:", erro);
-        });
-    }
-  </script>
+  <button id="instalar">INSTALAR APLICATIVO</button>
+
+  <a class="abrir"
+     href="https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec">
+     ABRIR APLICATIVO
+  </a>
+
+  <p id="mensagem">Toque em instalar para adicionar à tela inicial.</p>
+</main>
+
+<script>
+let eventoInstalacao;
+
+const botao = document.getElementById("instalar");
+const mensagem = document.getElementById("mensagem");
+
+window.addEventListener("beforeinstallprompt", function(evento) {
+  evento.preventDefault();
+  eventoInstalacao = evento;
+  botao.style.display = "block";
+});
+
+botao.addEventListener("click", async function() {
+  if (eventoInstalacao) {
+    eventoInstalacao.prompt();
+    const resultado = await eventoInstalacao.userChoice;
+    mensagem.textContent =
+      resultado.outcome === "accepted"
+      ? "Instalação iniciada!"
+      : "Instalação não concluída.";
+    eventoInstalacao = null;
+  } else {
+    mensagem.textContent =
+      "No Chrome, toque nos três pontinhos e escolha Instalar aplicativo ou Adicionar à tela inicial.";
+  }
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./service-worker.js");
+}
+</script>
 </body>
 </html>
