@@ -9,62 +9,137 @@
 <title>Reserva do Salão — Edifício Paloma</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
 body {
   font-family: Arial, sans-serif;
   background: #f0f4f8;
-  text-align: center;
-  padding: 25px 15px;
+  margin: 0;
+  padding: 20px 12px;
+  color: #333;
 }
 main {
-  max-width: 420px;
-  margin: 30px auto;
+  max-width: 480px;
+  margin: 15px auto;
   background: white;
-  padding: 25px;
+  padding: 24px;
   border-radius: 15px;
   box-shadow: 0 3px 12px #0002;
 }
-h1 { color: #176b45; }
+h1 {
+  color: #176b45;
+  text-align: center;
+  font-size: 23px;
+}
+h2 {
+  text-align: center;
+  font-size: 18px;
+}
+h3 {
+  color: #176b45;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+p, li {
+  line-height: 1.5;
+  font-size: 14px;
+}
+ul {
+  padding-left: 22px;
+}
 button, .abrir {
   display: block;
   width: 100%;
-  box-sizing: border-box;
   padding: 16px;
-  margin-top: 18px;
+  margin-top: 14px;
   border: 0;
   border-radius: 9px;
   background: #176b45;
   color: white;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: bold;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
+.cancelar {
+  background: #777;
+}
 #mensagem {
-  margin-top: 15px;
   color: #176b45;
-  line-height: 1.5;
+  text-align: center;
+  font-weight: bold;
+}
+.aviso {
+  font-size: 12px;
+  color: #666;
 }
 </style>
 </head>
 
 <body>
-<main>
-  <h1>Reserva do Salão</h1>
-  <h2>Edifício Paloma</h2>
-  <p>Instale o aplicativo no seu celular para facilitar o acesso às reservas.</p>
+<main id="tela">
 
-  <button id="instalar" style="display:none">
-    INSTALAR APLICATIVO
-  </button>
+<h1>TERMO DE CONSENTIMENTO</h1>
+<h2>CONDOMÍNIO EDIFÍCIO PALOMA</h2>
 
-  <a class="abrir" id="abrir"
-     href="https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec">
-     ABRIR APLICATIVO
-  </a>
+<p>
+Ao selecionar <strong>CONCORDO E INSTALAR</strong>,
+declaro que li e compreendi as informações abaixo
+e concordo em adicionar o aplicativo do Condomínio
+Edifício Paloma ao meu celular.
+</p>
 
-  <p id="mensagem">
-    Use o botão acima para acessar as reservas.
-  </p>
+<h3>1. FINALIDADE DO APLICATIVO</h3>
+<p>O aplicativo permite:</p>
+<ul>
+<li>Solicitar reservas do salão de festas;</li>
+<li>Acompanhar as solicitações e aprovações;</li>
+<li>Receber avisos e comunicados do condomínio;</li>
+<li>Enviar informações necessárias para os serviços.</li>
+</ul>
+
+<h3>2. TRATAMENTO DE DADOS PESSOAIS</h3>
+<p>
+Os dados informados, como nome, apartamento e telefone,
+serão utilizados para administrar as reservas e realizar
+as comunicações relacionadas ao condomínio, observada
+a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+</p>
+
+<h3>3. INSTALAÇÃO E DESINSTALAÇÃO</h3>
+<ul>
+<li>A instalação é voluntária;</li>
+<li>Posso cancelar antes de concluir a instalação;</li>
+<li>Posso desinstalar o aplicativo quando quiser;</li>
+<li>A desinstalação não apaga automaticamente os dados
+anteriormente fornecidos ao condomínio.</li>
+</ul>
+
+<h3>4. DECLARAÇÃO DE CIÊNCIA</h3>
+<p>
+Declaro que compreendi a finalidade do aplicativo
+e concordo com sua instalação e utilização nos
+termos apresentados.
+</p>
+
+<p class="aviso">
+A instalação não substitui o aviso de privacidade
+do condomínio sobre o tratamento dos dados pessoais.
+</p>
+
+<button id="instalar">CONCORDO E INSTALAR</button>
+
+<button id="cancelar" class="cancelar">CANCELAR</button>
+
+<p id="mensagem"></p>
+
+<a class="abrir" id="abrir" style="display:none"
+href="https://script.google.com/macros/s/AKfycbx1IDc9GmdruD6rGMPZNQwtV1MpbGq-B8IJ9SVuR_jsCPji_LrxLriZ3re9IZPzSPGr/exec">
+ABRIR APLICATIVO
+</a>
+
 </main>
 
 <script>
@@ -78,27 +153,42 @@ if (instalado) {
   window.location.replace(APP_URL);
 }
 
-let eventoInstalacao;
+let eventoInstalacao = null;
 
-const botao = document.getElementById("instalar");
+const botaoInstalar = document.getElementById("instalar");
+const botaoCancelar = document.getElementById("cancelar");
 const mensagem = document.getElementById("mensagem");
+const abrir = document.getElementById("abrir");
 
 window.addEventListener("beforeinstallprompt", function(evento) {
   evento.preventDefault();
   eventoInstalacao = evento;
-  botao.style.display = "block";
 });
 
-botao.addEventListener("click", async function() {
+botaoInstalar.addEventListener("click", async function() {
   if (eventoInstalacao) {
     eventoInstalacao.prompt();
+
     const resultado = await eventoInstalacao.userChoice;
-    mensagem.textContent =
-      resultado.outcome === "accepted"
-      ? "Instalação iniciada!"
-      : "Instalação não concluída.";
+
+    if (resultado.outcome === "accepted") {
+      mensagem.textContent = "Solicitação de instalação aceita!";
+    } else {
+      mensagem.textContent = "Instalação não concluída.";
+    }
+
     eventoInstalacao = null;
+  } else {
+    mensagem.textContent =
+      "Para instalar, abra os três pontinhos do Chrome e escolha Instalar aplicativo ou Adicionar à tela inicial.";
   }
+});
+
+botaoCancelar.addEventListener("click", function() {
+  document.getElementById("tela").innerHTML =
+    "<h1>Instalação cancelada</h1>" +
+    "<p>Você optou por não instalar o aplicativo neste momento.</p>" +
+    "<a class='abrir' href='" + APP_URL + "'>ABRIR APLICATIVO</a>";
 });
 
 if ("serviceWorker" in navigator) {
